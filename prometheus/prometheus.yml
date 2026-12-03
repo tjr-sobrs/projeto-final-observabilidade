@@ -1,0 +1,30 @@
+# O Prometheus e o unico componente da stack que trabalha em modo PULL:
+# ele vai ate cada aplicacao buscar /metrics no intervalo configurado.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: storefront
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["storefront:8000"]
+        labels:
+          service_name: storefront
+
+  - job_name: catalog
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["catalog:8000"]
+        labels:
+          service_name: catalog
+
+  # A propria stack tambem e observada.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: alloy
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["alloy:12345"]

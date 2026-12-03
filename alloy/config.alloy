@@ -1,0 +1,106 @@
+// ---------------------------------------------------------------------------
+// Alloy: o unico coletor da stack. Ele faz dois trabalhos independentes:
+//   1. le os logs dos containers pelo socket do Docker e empurra para o Loki
+//   2. recebe traces por OTLP das aplicacoes e repassa para o Tempo
+// ---------------------------------------------------------------------------
+
+// ------------------------------------------------------------------- LOGS ---
+
+// Descobre os containers em execucao e seus metadados (labels, nome, id).
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+}
+
+// Filtra quem deve ser coletado e transforma metadados do Docker em labels
+// do Loki. So containers com o label `logging=alloy` entram.
+discovery.relabel "logs" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_logging"]
+    regex         = "alloy"
+    action        = "keep"
+  }
+
+  // O label `service` do compose vira `service_name` no Loki. E esse label
+  // que o Tempo usa para achar os logs de um trace (tracesToLogsV2).
+  rule {
+    source_labels = ["__meta_docker_container_label_service"]
+    target_label  = "service_name"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+// Le o stdout/stderr dos containers selecionados.
+loki.source.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  targets          = discovery.relabel.logs.output
+  forward_to       = [loki.process.json.receiver]
+  refresh_interval = "5s"
+}
+
+// Promove o nivel do log a label, para dar para filtrar por level no Grafana.
+// A linha em si continua indo inteira (JSON) para o Loki.
+loki.process "json" {
+  forward_to = [loki.write.default.receiver]
+
+  stage.json {
+    expressions = {
+      level = "level",
+    }
+  }
+
+  stage.labels {
+    values = {
+      level = "",
+    }
+  }
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+// ----------------------------------------------------------------- TRACES ---
+
+// Recebe os spans das aplicacoes. 4317 = gRPC, 4318 = HTTP; as apps usam HTTP.
+otelcol.receiver.otlp "default" {
+  grpc {
+    endpoint = "0.0.0.0:4317"
+  }
+
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    traces = [otelcol.processor.batch.default.input]
+  }
+}
+
+// Agrupa os spans em lotes antes de exportar: menos chamadas de rede.
+otelcol.processor.batch "default" {
+  timeout = "2s"
+
+  output {
+    traces = [otelcol.exporter.otlp.tempo.input]
+  }
+}
+
+otelcol.exporter.otlp "tempo" {
+  client {
+    endpoint = "tempo:4317"
+
+    tls {
+      insecure = true
+    }
+  }
+}

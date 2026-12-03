@@ -1,0 +1,5 @@
+# Garante LF em todo arquivo de texto: os configs e scripts sao montados
+# dentro de containers Linux, onde CRLF quebra a execucao.
+* text=auto eol=lf
+
+*.png binary

@@ -1,0 +1,196 @@
+# ---------------------------------------------------------------------------
+# Projeto Final - Fundamentos de Observabilidade
+#
+# `docker compose up` sobe: duas aplicacoes instrumentadas, um gerador de
+# trafego e a stack completa (Alloy, Loki, Tempo, Prometheus, Grafana).
+# Nenhum .env e necessario: todos os valores tem default aqui.
+#
+# As portas do host tem default no padrao esperado (Grafana 3000, app 8080...).
+# Se alguma ja estiver ocupada na maquina, da para trocar so na hora de subir,
+# sem editar nada:   GRAFANA_PORT=3001 docker compose up
+# ---------------------------------------------------------------------------
+
+name: projeto-final-observabilidade
+
+x-app-base: &app-base
+  build:
+    context: ./app
+  environment: &app-env
+    # O endpoint OTLP aponta para o Alloy, nao direto para o Tempo: assim o
+    # Alloy e o unico coletor da stack, como nas aulas.
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://alloy:4318
+    LOG_LEVEL: INFO
+  restart: unless-stopped
+
+services:
+  # ----------------------------------------------------------- aplicacoes ---
+  storefront:
+    <<: *app-base
+    container_name: storefront
+    command: ["uvicorn", "storefront:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *app-env
+      # ATENCAO: OTEL_SERVICE_NAME precisa ser IGUAL ao label `service`.
+      # E esse valor que liga o trace aos logs do mesmo servico.
+      OTEL_SERVICE_NAME: storefront
+      CATALOG_URL: http://catalog:8000
+    labels:
+      # `logging=alloy` e o que faz o Alloy coletar os logs deste container.
+      logging: "alloy"
+      service: "storefront"
+    ports:
+      - "${STOREFRONT_PORT:-8080}:8000"
+    depends_on:
+      alloy:
+        condition: service_started
+      catalog:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  catalog:
+    <<: *app-base
+    container_name: catalog
+    command: ["uvicorn", "catalog:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *app-env
+      OTEL_SERVICE_NAME: catalog
+    labels:
+      logging: "alloy"
+      service: "catalog"
+    expose:
+      - "8000"
+    depends_on:
+      alloy:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  # --------------------------------------------------- gerador de trafego ---
+  # Sobe junto com a stack para que sempre exista o que observar no Grafana.
+  loadgen:
+    image: curlimages/curl:8.11.1
+    container_name: loadgen
+    depends_on:
+      storefront:
+        condition: service_healthy
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        echo "gerando trafego contra http://storefront:8000"
+        BASE=http://storefront:8000
+        while true; do
+          # 1..5: o produto 5 nao existe, entao gera 404 em ~20% das consultas.
+          CONSULTA=$$(( (RANDOM % 5) + 1 ))
+          # 1..4: produtos reais; o 3 esta sempre zerado e gera 409.
+          PEDIDO=$$(( (RANDOM % 4) + 1 ))
+          curl -s -o /dev/null "$$BASE/produtos"
+          curl -s -o /dev/null "$$BASE/produtos/$$CONSULTA"
+          curl -s -o /dev/null -X POST "$$BASE/pedidos?produto_id=$$PEDIDO&quantidade=1"
+          # ~10% das iteracoes batem na rota que falha, para haver 5xx no painel.
+          if [ $$(( RANDOM % 10 )) -lt 1 ]; then
+            curl -s -o /dev/null "$$BASE/erro"
+          fi
+          sleep 1
+        done
+
+  # -------------------------------------------------------------- coletor ---
+  alloy:
+    image: grafana/alloy:v1.5.1
+    container_name: alloy
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      # Socket do Docker: e por ele que o Alloy descobre os containers e le
+      # o stdout de cada um.
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    ports:
+      - "${ALLOY_PORT:-12345}:12345"   # UI do Alloy, util para depurar os pipelines
+    depends_on:
+      - loki
+      - tempo
+    restart: unless-stopped
+
+  # ------------------------------------------------------------- backends ---
+  loki:
+    image: grafana/loki:3.3.2
+    container_name: loki
+    command: ["-config.file=/etc/loki/loki.yaml"]
+    user: "0:0"
+    volumes:
+      - ./loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    ports:
+      - "${LOKI_PORT:-3100}:3100"
+    restart: unless-stopped
+
+  tempo:
+    image: grafana/tempo:2.6.1
+    container_name: tempo
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    user: "0:0"
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    ports:
+      - "${TEMPO_PORT:-3200}:3200"
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    restart: unless-stopped
+
+  # --------------------------------------------------------- visualizacao ---
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      # Dispensa a tela de login: o professor abre a URL e ja esta dentro.
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_FEATURE_TOGGLES_ENABLE: traceqlEditor
+      GF_LOG_LEVEL: warn
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+    restart: unless-stopped
+
+volumes:
+  alloy-data:
+  loki-data:
+  tempo-data:
+  prometheus-data:
+  grafana-data:

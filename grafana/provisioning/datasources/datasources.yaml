@@ -1,0 +1,50 @@
+# Os tres datasources ja sobem configurados: nao ha nenhum passo manual
+# no Grafana depois do `docker compose up`.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      httpMethod: POST
+      timeInterval: 5s
+
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    jsonData:
+      # CORRELACAO log -> trace: o Grafana procura o trace_id na linha de log
+      # e transforma o valor num link que abre o trace no Tempo.
+      derivedFields:
+        - name: trace_id
+          # O \s* tolera a linha vir com espaco depois dos dois-pontos.
+          matcherRegex: '"trace_id":\s*"(\w+)"'
+          url: '${__value.raw}'
+          urlDisplayLabel: 'Ver trace no Tempo'
+          datasourceUid: tempo
+
+  - name: Tempo
+    uid: tempo
+    type: tempo
+    access: proxy
+    url: http://tempo:3200
+    jsonData:
+      # CORRELACAO trace -> log: do span, o Grafana busca no Loki os logs do
+      # mesmo service_name na janela de tempo do span.
+      tracesToLogsV2:
+        datasourceUid: loki
+        spanStartTimeShift: '-5m'
+        spanEndTimeShift: '5m'
+        filterByTraceID: true
+        filterBySpanID: false
+        tags:
+          - key: service.name
+            value: service_name
+      nodeGraph:
+        enabled: true
