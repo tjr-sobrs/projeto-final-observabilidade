@@ -14,6 +14,18 @@ docker compose up
 
 ---
 
+## Equipe
+
+| Integrante | GitHub |
+|---|---|
+| Tiago Sobreira | [@tjr-sobrs](https://github.com/tjr-sobrs) |
+| Alan Garcia da Silva Santos | [@AlanGarci4](https://github.com/AlanGarci4) |
+| Daniel Arrais | [@danielarrais](https://github.com/danielarrais) |
+| José Gomes | [@jsgomesjr](https://github.com/jsgomesjr) |
+| Túlio Coimbra | [@tuliocoimbra](https://github.com/tuliocoimbra) |
+
+---
+
 ## Acessos
 
 | O quê | URL | Credenciais |
