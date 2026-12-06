@@ -258,7 +258,7 @@ tem os quatro, e cada um está descrito acima:
 | Item do enunciado | Onde está no projeto |
 |---|---|
 | Mais de um serviço com *context propagation* | `storefront` chama `catalog` por HTTP; o `traceparent` viaja no header e um único trace cobre os dois (seção 3.3 e print 04) |
-| Dashboard provisionado com os sinais relevantes | `grafana/dashboards/red.json`, painel RED (*Rate*, *Errors*, *Duration*) mais um painel de logs, provisionado por arquivo — ninguém precisa importar nada |
+| Dashboard provisionado com os sinais relevantes | `grafana/dashboards/red.json`: painel RED (*Rate*, *Errors*, *Duration*), p95 por rota e um painel de logs, provisionado por arquivo — ninguém precisa importar nada |
 | Correlação entre os sinais | `derivedFields` leva do log ao trace; `tracesToLogsV2` leva do trace ao log (seção 4, "Correlação configurada nos dois sentidos") |
 | Spans manuais com atributos e eventos | `pedido.processar`, `pagamento.autorizar`, `reserva.validacao`, `db.query` e `estoque.reposicao`, com atributos (`db.rows_affected`, `pedido.produto_id`, `pagamento.gateway`) e eventos (`estoque.insuficiente`, `pedido.confirmado`, `pagamento.recusado`) — seção 4 |
 
@@ -275,7 +275,7 @@ em `localhost:3000`:
 | Arquivo | O que mostra |
 |---|---|
 | `01-docker-compose-ps.png` | os 8 serviços `Up`, com `storefront` e `catalog` `healthy` |
-| `02-metricas-grafana.png` | o dashboard RED completo: *Rate*, *Errors*, *Duration*, requisições por status e os stats |
+| `02-metricas-grafana.png` | o dashboard RED completo: *Rate*, *Errors*, *Duration*, requisições por status, os stats e o p95 por rota |
 | `03-logs-grafana.png` | o painel de logs do Loki, com as linhas JSON e o `trace_id` em cada uma |
 | `04-traces-grafana.png` | um `POST /pedidos` no Tempo: 13 spans, 404 ms, atravessando `storefront` → `catalog` |
 | `05-correlacao-log-trace.png` | uma linha de log expandida, com **Links → `trace_id` → "Ver trace no Tempo"** |
