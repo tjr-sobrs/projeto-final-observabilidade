@@ -250,7 +250,24 @@ incluindo a rota de erro em ~20% das iterações.
 
 ---
 
-## 6. Evidências
+## 6. Itens de complexidade
+
+O enunciado dá quatro exemplos de complexidade que valem o bônus. O projeto
+tem os quatro, e cada um está descrito acima:
+
+| Item do enunciado | Onde está no projeto |
+|---|---|
+| Mais de um serviço com *context propagation* | `storefront` chama `catalog` por HTTP; o `traceparent` viaja no header e um único trace cobre os dois (seção 3.3 e print 04) |
+| Dashboard provisionado com os sinais relevantes | `grafana/dashboards/red.json`, painel RED (*Rate*, *Errors*, *Duration*) mais um painel de logs, provisionado por arquivo — ninguém precisa importar nada |
+| Correlação entre os sinais | `derivedFields` leva do log ao trace; `tracesToLogsV2` leva do trace ao log (seção 4, "Correlação configurada nos dois sentidos") |
+| Spans manuais com atributos e eventos | `pedido.processar`, `pagamento.autorizar`, `reserva.validacao`, `db.query` e `estoque.reposicao`, com atributos (`db.rows_affected`, `pedido.produto_id`, `pagamento.gateway`) e eventos (`estoque.insuficiente`, `pedido.confirmado`, `pagamento.recusado`) — seção 4 |
+
+A aplicação também **não é a da Aula 6**: foi escrita para este projeto, o que
+evita o teto de 90% previsto no enunciado.
+
+---
+
+## 7. Evidências
 
 As capturas estão em [`evidencias/`](evidencias/), tiradas com a stack rodando
 em `localhost:3000`:
