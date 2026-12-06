@@ -274,10 +274,10 @@ em `localhost:3000`:
 
 | Arquivo | O que mostra |
 |---|---|
-| `01-docker-compose-ps.png` | os 8 serviços `Up`, com `storefront` e `catalog` `healthy` |
+| `01-docker-compose-ps.png` | os 8 serviços `Up`, com `storefront`, `catalog`, `loki`, `tempo`, `prometheus` e `grafana` `healthy` |
 | `02-metricas-grafana.png` | o dashboard RED completo: *Rate*, *Errors*, *Duration*, requisições por status, os stats e o p95 por rota |
 | `03-logs-grafana.png` | o painel de logs do Loki, com as linhas JSON e o `trace_id` em cada uma |
-| `04-traces-grafana.png` | um `POST /pedidos` no Tempo: 13 spans, 404 ms, atravessando `storefront` → `catalog` |
+| `04-traces-grafana.png` | um `POST /pedidos` no Tempo: 13 spans, 598 ms, atravessando `storefront` → `catalog` |
 | `05-correlacao-log-trace.png` | uma linha de log expandida, com **Links → `trace_id` → "Ver trace no Tempo"** |
 
 O arquivo `01-docker-compose-ps.txt` guarda a mesma listagem em texto, como
@@ -288,16 +288,16 @@ apoio à captura de tela.
 É o que melhor resume a instrumentação. A cascata mostra, de cima para baixo:
 
 ```
-storefront  POST /pedidos                          404,17 ms
-  pedido.processar                                 401,88 ms   (span manual)
-    POST                                            18,72 ms   (httpx, propaga o contexto)
-      catalog  POST /catalogo/produtos/{id}/reserva 17,64 ms   ← outro serviço, mesmo trace
-        reserva.validacao                           15,45 ms   (span manual)
-        db.query                                    15,34 ms   (span manual)
-    pagamento.autorizar                            381,24 ms   (span manual)
+storefront  POST /pedidos                          597,92 ms
+  pedido.processar                                 596,24 ms   (span manual)
+    POST                                            38,78 ms   (httpx, propaga o contexto)
+      catalog  POST /catalogo/produtos/{id}/reserva 37,36 ms   ← outro serviço, mesmo trace
+        reserva.validacao                           35,47 ms   (span manual)
+        db.query                                    35,33 ms   (span manual)
+    pagamento.autorizar                            555,47 ms   (span manual)
 ```
 
-Os 381 ms do `pagamento.autorizar` contra 17 ms do `catalog` respondem, de
+Os 555 ms do `pagamento.autorizar` contra 37 ms do `catalog` respondem, de
 relance, a pergunta que as métricas sozinhas não respondem: *onde* foi o tempo.
 É exatamente para isso que os spans manuais existem — sem eles, a
-auto-instrumentação mostraria só "o request demorou 404 ms".
+auto-instrumentação mostraria só "o request demorou 598 ms".

@@ -1,9 +1,9 @@
 NAME         IMAGE                                      COMMAND                   SERVICE      CREATED         STATUS                   PORTS
-alloy        grafana/alloy:v1.5.1                       "/bin/alloy run --se…"    alloy        3 minutes ago   Up 2 minutes             0.0.0.0:12345->12345/tcp, [::]:12345->12345/tcp
-catalog      projeto-final-observabilidade-catalog      "uvicorn catalog:app…"    catalog      3 minutes ago   Up 2 minutes (healthy)   8000/tcp
-grafana      grafana/grafana:11.4.0                     "/run.sh"                 grafana      3 minutes ago   Up 2 minutes (healthy)   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
-loadgen      curlimages/curl:8.11.1                     "/bin/sh -c 'echo \"g…"   loadgen      3 minutes ago   Up 2 minutes             
-loki         grafana/loki:3.3.2                         "/usr/bin/loki -conf…"    loki         3 minutes ago   Up 3 minutes (healthy)   0.0.0.0:3100->3100/tcp, [::]:3100->3100/tcp
-prometheus   prom/prometheus:v3.1.0                     "/bin/prometheus --c…"    prometheus   3 minutes ago   Up 3 minutes (healthy)   0.0.0.0:9090->9090/tcp, [::]:9090->9090/tcp
-storefront   projeto-final-observabilidade-storefront   "uvicorn storefront:…"    storefront   3 minutes ago   Up 2 minutes (healthy)   0.0.0.0:8080->8000/tcp, [::]:8080->8000/tcp
-tempo        grafana/tempo:2.6.1                        "/tempo -config.file…"    tempo        3 minutes ago   Up 3 minutes (healthy)   0.0.0.0:3200->3200/tcp, [::]:3200->3200/tcp
+alloy        grafana/alloy:v1.5.1                       "/bin/alloy run --se…"    alloy        5 minutes ago   Up 5 minutes             0.0.0.0:12345->12345/tcp, [::]:12345->12345/tcp
+catalog      projeto-final-observabilidade-catalog      "uvicorn catalog:app…"    catalog      5 minutes ago   Up 5 minutes (healthy)   8000/tcp
+grafana      grafana/grafana:11.4.0                     "/run.sh"                 grafana      5 minutes ago   Up 5 minutes (healthy)   0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+loadgen      curlimages/curl:8.11.1                     "/bin/sh -c 'echo \"g…"   loadgen      5 minutes ago   Up 5 minutes             
+loki         grafana/loki:3.3.2                         "/usr/bin/loki -conf…"    loki         5 minutes ago   Up 5 minutes (healthy)   0.0.0.0:3100->3100/tcp, [::]:3100->3100/tcp
+prometheus   prom/prometheus:v3.1.0                     "/bin/prometheus --c…"    prometheus   5 minutes ago   Up 5 minutes (healthy)   0.0.0.0:9090->9090/tcp, [::]:9090->9090/tcp
+storefront   projeto-final-observabilidade-storefront   "uvicorn storefront:…"    storefront   5 minutes ago   Up 5 minutes (healthy)   0.0.0.0:8080->8000/tcp, [::]:8080->8000/tcp
+tempo        grafana/tempo:2.6.1                        "/tempo -config.file…"    tempo        5 minutes ago   Up 5 minutes (healthy)   0.0.0.0:3200->3200/tcp, [::]:3200->3200/tcp
