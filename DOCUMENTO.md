@@ -280,9 +280,6 @@ em `localhost:3000`:
 | `04-traces-grafana.png` | um `POST /pedidos` no Tempo: 13 spans, 598 ms, atravessando `storefront` → `catalog` |
 | `05-correlacao-log-trace.png` | uma linha de log expandida, com **Links → `trace_id` → "Ver trace no Tempo"** |
 
-O arquivo `01-docker-compose-ps.txt` guarda a mesma listagem em texto, como
-apoio à captura de tela.
-
 ### Lendo o print 04
 
 É o que melhor resume a instrumentação. A cascata mostra, de cima para baixo:
