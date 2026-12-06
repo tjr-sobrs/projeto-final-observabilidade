@@ -169,6 +169,21 @@ Para conferir que o Alloy está coletando e exportando:
 <http://localhost:12345/graph> — os componentes `loki.source.docker` e
 `otelcol.exporter.otlp` devem estar saudáveis.
 
+### Teste feito antes da entrega
+
+Para garantir que o repositório é autossuficiente, clonamos este repositório
+numa pasta limpa, sem nenhum volume ou imagem reaproveitada, e subimos a stack
+do zero. Resultado:
+
+- os 8 serviços `Up`, com `storefront` e `catalog` `healthy`;
+- os 4 targets do Prometheus `up`, com `http_requests_total` nos dois serviços;
+- Loki com os labels `storefront` e `catalog`, e `trace_id` nas linhas;
+- Tempo com os dois serviços e o trace de `POST /pedidos`;
+- Grafana com os 3 datasources e o dashboard provisionados.
+
+Ou seja: `docker compose up` a partir de um clone limpo é suficiente, sem
+nenhum passo manual.
+
 ---
 
 ## Se alguma porta já estiver ocupada
