@@ -121,8 +121,10 @@ services:
     ports:
       - "${ALLOY_PORT:-12345}:12345"   # UI do Alloy, util para depurar os pipelines
     depends_on:
-      - loki
-      - tempo
+      loki:
+        condition: service_healthy
+      tempo:
+        condition: service_healthy
     restart: unless-stopped
 
   # ------------------------------------------------------------- backends ---
@@ -136,6 +138,12 @@ services:
       - loki-data:/loki
     ports:
       - "${LOKI_PORT:-3100}:3100"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3100/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
     restart: unless-stopped
 
   tempo:
@@ -148,6 +156,12 @@ services:
       - tempo-data:/var/tempo
     ports:
       - "${TEMPO_PORT:-3200}:3200"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3200/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
     restart: unless-stopped
 
   prometheus:
@@ -162,6 +176,12 @@ services:
       - prometheus-data:/prometheus
     ports:
       - "${PROMETHEUS_PORT:-9090}:9090"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:9090/-/healthy"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
     restart: unless-stopped
 
   # --------------------------------------------------------- visualizacao ---
@@ -182,10 +202,21 @@ services:
       - grafana-data:/var/lib/grafana
     ports:
       - "${GRAFANA_PORT:-3000}:3000"
+    # So sobe depois que os tres backends respondem: evita o Grafana abrir com
+    # datasource ainda indisponivel.
     depends_on:
-      - prometheus
-      - loki
-      - tempo
+      prometheus:
+        condition: service_healthy
+      loki:
+        condition: service_healthy
+      tempo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:3000/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 15s
     restart: unless-stopped
 
 volumes:

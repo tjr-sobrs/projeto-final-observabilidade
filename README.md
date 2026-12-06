@@ -158,8 +158,11 @@ atravessando os dois.
 docker compose ps
 ```
 
-Todos os serviços devem aparecer como `running`, e `storefront`/`catalog` como
-`healthy`.
+Todos os serviços devem aparecer como `running`. `storefront`, `catalog`,
+`loki`, `tempo`, `prometheus` e `grafana` têm healthcheck e aparecem como
+`healthy` — o Grafana, inclusive, só inicia depois que os três backends
+respondem, então não há aquela janela em que o dashboard abre com datasource
+fora do ar.
 
 Para conferir que o Prometheus está coletando:
 <http://localhost:9090/targets> — os jobs `storefront` e `catalog` devem estar
