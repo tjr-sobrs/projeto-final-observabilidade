@@ -140,6 +140,12 @@ atravessando os dois.
 │   │   └── dashboards/           # provider do dashboard
 │   └── dashboards/red.json       # painel RED + logs
 ├── evidencias/                   # screenshots da execução
+│   ├── 01-docker-compose-ps.png  # os 8 serviços de pé
+│   ├── 02-metricas-grafana.png   # painel RED
+│   ├── 03-logs-grafana.png       # logs no Loki
+│   ├── 04-traces-grafana.png     # trace atravessando os dois serviços
+│   └── 05-correlacao-log-trace.png
+├── .gitattributes                # força LF: os configs rodam dentro de containers Linux
 ├── DOCUMENTO.md                  # explicação da stack (entrega obrigatória)
 └── README.md
 ```
